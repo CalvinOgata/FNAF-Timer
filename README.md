@@ -4,7 +4,7 @@ A rhythm engine for Five Nights at Freddy's strategies. It plays a distinct soun
 
 Included: Minus 3 (Traditional), Minus 3 Toys, Minus Two, Brayden / Blackout-Sync and Minus 7 for FNAF 2, and 50/20 Office-Stall for UCN.
 
-Needs Linux with Hyprland, PipeWire, `grim` and PySide6.
+Needs Linux with Hyprland, PipeWire, `grim`, PySide6 and `layer-shell-qt` (for the mini widget).
 
 ## Use
 
@@ -25,6 +25,14 @@ The green digits of the clock are the ones 10-second loops count.
 
 **Pre-clicks** are soft clicks before a cue. Choose them in their tab; they are saved for each strategy.
 
+## Mini widget
+
+**Mini** swaps the window for a small timer that stays on top of the game, even in fullscreen. It shows the time and the next action, blinks its border on pre-clicks and lights up on every cue, in a different colour for each sound.
+
+Drag it anywhere on the screen; it remembers its place. While a night runs, clicks pass through it to the game, so move it before you start or while paused. Avoid the middle of the screen, where auto-start looks for the night card; the widget tells you if it is in the way.
+
+To get the window back, click the widget's corner button, double-click it, or press Super+F12.
+
 ## Hotkeys
 
 | Key | Action |
@@ -33,6 +41,7 @@ The green digits of the clock are the ones 10-second loops count.
 | Super+F8 | Reset |
 | Super+F9 | Pause / resume |
 | Super+F10, Super+F11 | Offset 10 ms earlier, later |
+| Super+F12 | Mini widget on / off |
 | R (Minus 7), M (Minus 3) | Restart the strategy's countdown |
 
 Change them in the **Hotkeys** tab. They work while the game has focus, through temporary Hyprland bindings that disappear when the app closes. Keys already used in your Hyprland config are left alone. Reloading Hyprland's config also removes them; they return the next time a night starts or stops.
@@ -77,6 +86,7 @@ Run `./fnaf-timer record` in a terminal, then play through the start of a night.
 | `fnaf_timer/sounds.py`, `audio.py` | Synthesises the sounds and plays them at exact samples |
 | `fnaf_timer/hotkeys.py`, `control.py` | Hyprland bindings and the commands they run |
 | `fnaf_timer/app.py`, `panels.py`, `monitor.py`, `theme.py` | The window |
+| `fnaf_timer/mini.py`, `status.py` | The mini widget and what it shows |
 | `fnaf_timer/detector.py`, `record.py` | Watches the screen for the start of a night |
 
 Run the tests with `/usr/bin/python3 -m unittest`.

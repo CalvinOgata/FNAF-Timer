@@ -16,8 +16,10 @@ from .audio import Player
 from .detector import Watcher
 from .engine import Engine
 from .hotkeys import Hotkeys
+from .mini import Mini
 from .monitor import Monitor
 from .panels import CountdownBar, HotkeyPanel, LeadInPanel, SoundPanel, StrategyPanel
+from .status import snapshot
 from .timeline import US, Setup, us
 
 # action: (label, default key, command)
@@ -27,6 +29,7 @@ ACTIONS = {
     "pause": ("Pause / resume", "Meta+F9", ["pause"]),
     "earlier": ("Offset 10 ms earlier", "Meta+F10", ["nudge", "-10"]),
     "later": ("Offset 10 ms later", "Meta+F11", ["nudge", "10"]),
+    "mini": ("Mini widget on / off", "Meta+F12", ["mini"]),
 }
 
 
@@ -52,6 +55,7 @@ class Window(QWidget):
         self.config = config
         self.cards = cards
         self.setup = None
+        self.mini = None  # created when first used
         self.countdown_bars = []
         self.shortcuts = []
         self.was_live = None
@@ -96,8 +100,12 @@ class Window(QWidget):
         self.start_button.clicked.connect(lambda: self.start())
         self.pause_button.clicked.connect(lambda: self.engine.toggle_pause())
         self.reset_button.clicked.connect(self.reset)
+        self.mini_button = QPushButton("Mini")
+        self.mini_button.setToolTip("Shrink to a small widget that stays on top of the game")
+        self.mini_button.clicked.connect(self.toggle_mini)
         buttons = QHBoxLayout()
-        for button in (self.arm_button, self.start_button, self.pause_button, self.reset_button):
+        for button in (self.arm_button, self.start_button, self.pause_button, self.reset_button,
+                       self.mini_button):
             buttons.addWidget(button, 1)
 
         self.preset_box = QComboBox()
@@ -359,6 +367,39 @@ class Window(QWidget):
         self.engine.reset()
         self._refresh()
 
+    def toggle_mini(self):
+        if self.mini and self.mini.visible:
+            self._expand()
+            return
+        if not self.mini:
+            try:
+                saved = self.settings.value("mini")
+                position = tuple(int(n) for n in saved.split()) if saved else None
+                position = position if position and len(position) == 2 else None
+            except (AttributeError, ValueError):
+                position = None
+            self.mini = Mini(position)
+            self.mini.expand.connect(self._expand)
+            self.mini.moved.connect(
+                lambda left, top: self.settings.setValue("mini", f"{left} {top}"))
+        self.mini.show(self.screen())
+        self._show_mini_status()
+        self.hide()
+
+    def _expand(self):
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        if self.mini:
+            self.mini.hide()
+
+    def _show_mini_status(self):
+        if self.setup:
+            card = self.cards.get(self.setup.preset.game)
+            self.mini.show_status(
+                snapshot(self.engine, self.setup, self.offset.value(), bool(self.watcher)),
+                card.region if card else None)
+
     def run_command(self, command, when=None):
         match command:
             case ["start"]:
@@ -371,10 +412,10 @@ class Window(QWidget):
                 self.nudge(int(step))
             case ["countdown", id]:
                 self.engine.trigger(id, when)
+            case ["mini"]:
+                self.toggle_mini()
             case ["show"]:
-                self.show()
-                self.raise_()
-                self.activateWindow()
+                self._expand()
 
     def _refresh(self):
         elapsed = self.engine.elapsed()
@@ -384,7 +425,7 @@ class Window(QWidget):
             # Follow the cues as they are heard, with the offset applied.
             heard = us(elapsed) - self.offset.value() * 1000
             coming = timeline.next_cues(self.setup, heard)
-            last = timeline.last_cue(self.setup, heard)
+            last = timeline.last_cues(self.setup, heard)
         text = "Paused" if paused else "Running" if running else "Idle"
         if self.watcher:
             text = f"{text} - {self.watch_status}" if running else self.watch_status
@@ -393,12 +434,14 @@ class Window(QWidget):
             elapsed=min(elapsed, self.setup.preset.duration) if running else None,
             night_length=self.setup.preset.duration if self.setup else 1,
             left=(coming[0] - heard) / US if coming else None,
-            since=(heard - last) / US if last is not None else None,
+            since=(heard - last[0]) / US if last else None,
             actions=[c.action.upper() for c in coming[1]] if coming else [],
             watching=bool(self.watcher),
         )
         for bar in self.countdown_bars:
             bar.show_left(self.engine.countdown_left(bar.countdown))
+        if self.mini and self.mini.visible:
+            self._show_mini_status()
         ready = self.setup is not None
         self.arm_button.setEnabled(ready and self.setup.preset.game in self.cards
                                    and not self.watcher)
@@ -415,6 +458,7 @@ class Window(QWidget):
         self.engine.reset()
         self.hotkeys.clear()
         super().closeEvent(event)
+        QApplication.quit()
 
 
 def listen(window):
@@ -451,6 +495,7 @@ def run():
         return f"FNAF Timer can't start. {e}"
     app = QApplication(["fnaf-timer"])
     app.setDesktopFileName("fnaf-timer")
+    app.setQuitOnLastWindowClosed(False)  # the window hides while the mini widget is up
     theme.apply(app)
     settings = QSettings(
         os.environ.get("FNAF_TIMER_SETTINGS")

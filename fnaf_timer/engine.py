@@ -12,7 +12,7 @@ from .timeline import US, us
 
 TICK = 0.025
 LOOKAHEAD = 0.1  # on top of the player's own output latency
-TAIL = 0.2  # keep a finished clock this long, so its last cue can sound
+TAIL = 0.6  # keep a finished clock this long, so its last cue can sound and show
 
 
 class _Track:
@@ -125,10 +125,15 @@ class Engine:
         night = self._night
         return night and max(0.0, night.elapsed(self._clock()))
 
+    def countdown_elapsed(self, id):
+        """Seconds since the key press, or None if it is not running."""
+        track = self._countdowns.get(id)
+        return track and max(0.0, track.elapsed(self._clock()))
+
     def countdown_left(self, countdown):
         """Seconds left, or None if it is not running."""
-        track = self._countdowns.get(countdown.id)
-        return track and max(0.0, countdown.duration - track.elapsed(self._clock()))
+        elapsed = self.countdown_elapsed(countdown.id)
+        return None if elapsed is None else max(0.0, countdown.duration - elapsed)
 
     # Scheduling
 
