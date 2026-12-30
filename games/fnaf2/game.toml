@@ -1,0 +1,12 @@
+name = "Five Nights at Freddy's 2"
+night_length = 420.0  # seconds, 12 AM to 6 AM
+
+# How to recognise the black "12:00 AM / Night" card that precedes a night.
+# Use `./fnaf-timer record` while playing to see the values for your screen.
+[night_card]
+window_class = "steam_app_332800"
+region = [0.3, 0.3, 0.4, 0.4]  # x, y, width, height as fractions of the window
+min_dark = 0.88                # at least this share of the region is near black
+min_bright = 0.003             # white text covers between these shares
+max_bright = 0.10
+captures = 3                   # consecutive matches needed
