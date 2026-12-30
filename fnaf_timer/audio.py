@@ -1,67 +1,54 @@
-"""Plays cues through one continuous pw-cat stream.
+"""Plays sounds at exact times through one continuous pw-cat stream.
 
 Sounds are placed by sample position in a stream that never stops, so there is
 no per-sound launch delay and nothing drifts over a night.
 """
 
 import array
-import bisect
 import fcntl
 import subprocess
 import threading
 import time
 
-from .sounds import RATE, SOUNDS
+from .sounds import RATE, synthesise
 
 BLOCK = 480  # 10 ms
 PIPE_BYTES = 4096
-RESYNC = 0.02  # correct the position once it is this many seconds off
-LATE = 0.05  # skip sounds that are already this late
-# Pipe plus PipeWire buffering, so cues are heard on time at offset 0.
+# Pipe plus PipeWire buffering, so sounds are heard on time at offset 0.
 OUTPUT_LATENCY = 0.06
+# Skip sounds later than this. Covers a cue right at a key press.
+LATE = OUTPUT_LATENCY + 0.05
 
 
 class Player:
-    def __init__(self, target=None):
-        self.volume = 0.7
-        self.offset = 0.0  # seconds; positive plays cues later
+    latency = OUTPUT_LATENCY
+
+    def __init__(self, bank, target=None):
+        self.volume = 0.5
+        self.volumes = {}  # per sound, 0 to 1
         self.error = None
+        self._sounds = {name: synthesise(tone) for name, tone in bank.items()}
         self._target = target
         self._lock = threading.Lock()
-        self._events = []
-        self._next = 0
-        self._t0 = None
-        self._origin = None
-        self._oneshots = []
+        self._pending = []  # (monotonic time or None for now, sound, tag, key)
         self._closing = False
         self._process = None
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
-    def start(self, events, t0):
-        """Play (seconds, sound) events, counted from monotonic time t0."""
+    def play_at(self, when, sound, tag=None, key=None):
         with self._lock:
-            self._events = events
-            self._next = 0
-            self._t0 = t0
-            self._origin = None
-
-    def replace(self, events):
-        """Swap the events of a running night without repeating sounds."""
-        with self._lock:
-            if self._t0 is None:
-                return
-            done = self._events[self._next - 1][0] if self._next else -1
-            self._events = events
-            self._next = bisect.bisect_right([t for t, _ in events], done)
-
-    def stop(self):
-        with self._lock:
-            self._events, self._t0 = [], None
+            self._pending.append((when, sound, tag, key))
 
     def play(self, sound):
+        self.play_at(None, sound)
+
+    def cancel(self, tag):
+        """Take back sounds that have not begun. Returns their keys."""
         with self._lock:
-            self._oneshots.append(sound)
+            keys = [p[3] for p in self._pending if p[2] == tag]
+            self._pending = [p for p in self._pending if p[2] != tag]
+        return keys
 
     def close(self):
         self._closing = True
@@ -90,44 +77,41 @@ class Player:
     def _stream(self):
         written = 0
         lag = None  # smoothed difference between the clock and the stream position
-        voices = []  # (first sample, sound, volume)
+        voices = []  # (first sample, samples, volume)
         started = time.monotonic()
         while not self._closing:
             now = time.monotonic()
             sample = now - written / RATE
             # Follow quickly while the buffers fill, then smooth out the jitter.
             lag = sample if lag is None or now - started < 0.5 else lag + (sample - lag) * 0.02
-            with self._lock:
-                voices += [(written, SOUNDS[s], self.volume) for s in self._oneshots]
-                self._oneshots.clear()
-                if self._t0 is not None:
-                    origin = (self._t0 - lag) * RATE
-                    if self._origin is None or abs(origin - self._origin) > RESYNC * RATE:
-                        self._origin = origin
-                    self._queue(written, voices)
+            voices += self._due(written, lag)
             self._write(self._mix(written, voices))
             written += BLOCK
             voices = [v for v in voices if v[0] + len(v[1]) > written]
 
-    def _queue(self, position, voices):
-        base = self._origin + (self.offset - OUTPUT_LATENCY) * RATE
-        while self._next < len(self._events):
-            t, sound = self._events[self._next]
-            at = round(base + t * RATE)
-            if at >= position + BLOCK:
-                break
-            self._next += 1
-            if at >= position - LATE * RATE:
-                voices.append((max(at, position), SOUNDS[sound], self.volume))
+    def _due(self, position, lag):
+        """Pending sounds that begin in the block at position."""
+        due, later = [], []
+        with self._lock:
+            for item in self._pending:
+                when, sound, _, _ = item
+                at = position if when is None else round((when - OUTPUT_LATENCY - lag) * RATE)
+                if at >= position + BLOCK:
+                    later.append(item)
+                elif at >= position - LATE * RATE:
+                    volume = self.volume * self.volumes.get(sound, 1.0)
+                    due.append((max(at, position), self._sounds[sound], volume))
+            self._pending = later
+        return due
 
     @staticmethod
     def _mix(position, voices):
         if not voices:
             return bytes(BLOCK * 2)
         out = [0.0] * BLOCK
-        for first, sound, volume in voices:
-            for i in range(max(0, first - position), min(BLOCK, first + len(sound) - position)):
-                out[i] += sound[position + i - first] * volume
+        for first, samples, volume in voices:
+            for i in range(max(0, first - position), min(BLOCK, first + len(samples) - position)):
+                out[i] += samples[position + i - first] * volume
         return array.array("h", [int(max(-1, min(1, x)) * 32767) for x in out]).tobytes()
 
     def _write(self, data):

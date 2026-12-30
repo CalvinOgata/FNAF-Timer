@@ -9,10 +9,10 @@ def socket_path():
     return os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "fnaf-timer.sock")
 
 
-def send(command):
+def send(*command):
     """Returns False if the app is not running."""
     # The key press time goes along, so launch delay doesn't shift the cues.
-    message = f"{command} {time.monotonic()}\n".encode()
+    message = f"{time.monotonic()} {' '.join(command)}\n".encode()
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(1)
         try:

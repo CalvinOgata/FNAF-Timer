@@ -1,0 +1,10 @@
+{
+  "FNAF 2": {
+    "windowClass": "steam_app_332800",
+    "region": [0.3, 0.3, 0.4, 0.4],
+    "minDark": 0.88,
+    "minBright": 0.003,
+    "maxBright": 0.10,
+    "captures": 3
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "schemaVersion": "1.0",
+  "defaults": {
+    "leadInOffsetsSec": [-1.0, -0.5],
+    "leadInSound": "pre_click",
+    "globalOffsetMs": 0
+  },
+  "audioBank": {
+    "pre_click":      { "freqHz": 1200, "waveform": "triangle", "durationMs": 28,  "gain": 0.25, "role": "Soft pre-click lead-in" },
+    "cams_up":        { "freqHz": 880,  "waveform": "sine",     "durationMs": 85,  "gain": 0.65, "role": "High chime - open monitor / wind box" },
+    "cams_down_mask": { "freqHz": 260,  "waveform": "triangle", "durationMs": 110, "gain": 0.75, "role": "Low thud - drop monitor & mask ON" },
+    "mask_off":       { "freqHz": 587,  "waveform": "sine",     "durationMs": 75,  "gain": 0.65, "role": "Mid tone - mask OFF & buffer Ctrl" },
+    "flash_anchor":   { "freqHz": 660,  "waveform": "sine",     "durationMs": 70,  "gain": 0.60, "role": "Neutral ping - Foxy safe-flash beat" },
+    "soft_reminder":  { "freqHz": 440,  "waveform": "sine",     "durationMs": 50,  "gain": 0.40, "role": "Subtle cue - cam switch / early warning" },
+    "urgent_warning": { "freqHz": 1046, "waveform": "sawtooth", "durationMs": 120, "gain": 0.55, "role": "Sharp alert - stun expiring / critical" },
+    "milestone":      { "freqHz": 784,  "waveform": "square",   "durationMs": 140, "gain": 0.50, "role": "Distinct chime - one-shot night event" }
+  },
+  "presets": [
+    {
+      "id": "fnaf2_minus3_traditional",
+      "game": "FNAF 2",
+      "name": "Minus 3 (Traditional)",
+      "nightDurationSec": 420,
+      "notes": "Cam 08 -> Cam 11 passive stall (never flash Cam 08). Use :X3/:X8 for 5s vent masks or :X2/:X7 for box-wind cycles. Hold mask ~0.75s past blackouts to flush vents for free.",
+      "loops": [
+        {
+          "id": "foxy_mask_anchor",
+          "label": "Foxy Mask Anchor (:X3 / :X8)",
+          "periodSec": 5.0,
+          "startAtSec": 0.0,
+          "enabledByDefault": true,
+          "cues": [
+            { "atSec": 3.0, "action": "Flash + Mask/Action", "sound": "flash_anchor", "leadInEnabled": true }
+          ]
+        },
+        {
+          "id": "foxy_box_anchor",
+          "label": "Foxy Box-Wind Anchor (:X2 / :X7)",
+          "periodSec": 5.0,
+          "startAtSec": 0.0,
+          "enabledByDefault": false,
+          "cues": [
+            { "atSec": 2.0, "action": "Flash + Open Cams", "sound": "cams_up", "leadInEnabled": true }
+          ]
+        }
+      ],
+      "oneShots": [],
+      "countdowns": [
+        {
+          "id": "manual_vent_mask",
+          "label": "5s Vent Mask Clear (Optional)",
+          "hotkey": "KeyM",
+          "durationSec": 5.0,
+          "enabledByDefault": false,
+          "cues": [
+            { "atElapsedSec": 5.0, "action": "Mask OFF + Flash", "sound": "mask_off", "leadInEnabled": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fnaf2_minus3_toys",
+      "game": "FNAF 2",
+      "name": "Minus 3 Toys",
+      "nightDurationSec": 420,
+      "notes": "Double-cam glitch Cam 09 -> Cam 11. Pure 10s rhythm loop; never check vent lights. Open cams AFTER :X5.0 to avoid Golden Freddy.",
+      "loops": [
+        {
+          "id": "toys_10s_cycle",
+          "label": "10s Toys Cycle",
+          "periodSec": 10.0,
+          "startAtSec": 5.0,
+          "enabledByDefault": true,
+          "cues": [
+            { "atSec": 4.6, "windowSec": [4.5, 4.8], "action": "Mask OFF (hold Ctrl)", "sound": "mask_off", "leadInEnabled": true },
+            { "atSec": 5.1, "windowSec": [5.05, 5.2], "action": "Cams UP -> Wind Box", "sound": "cams_up", "leadInEnabled": false },
+            { "atSec": 9.3, "windowSec": [9.0, 9.5], "action": "Cams DOWN + Mask ON (hold Ctrl)", "sound": "cams_down_mask", "leadInEnabled": true }
+          ]
+        }
+      ],
+      "oneShots": [
+        { "atSec": 4.5, "action": "Initial Cam 09 Flash (< 0:05.0)", "sound": "milestone", "leadInEnabled": true }
+      ],
+      "countdowns": []
+    },
+    {
+      "id": "fnaf2_minus_two",
+      "game": "FNAF 2",
+      "name": "Minus Two (Glitchless)",
+      "nightDurationSec": 420,
+      "notes": "Glitchless 10s loop stalling Toy Bonnie & Withered Freddy on Cam 03. Click back to Cam 03 before dropping monitor.",
+      "loops": [
+        {
+          "id": "minus_two_10s_cycle",
+          "label": "10s Cam 03 Cycle",
+          "periodSec": 10.0,
+          "startAtSec": 5.0,
+          "enabledByDefault": true,
+          "cues": [
+            { "atSec": 4.6, "windowSec": [4.5, 4.8], "action": "Mask OFF (hold Ctrl)", "sound": "mask_off", "leadInEnabled": true },
+            { "atSec": 5.1, "windowSec": [5.05, 5.2], "action": "Cams UP (flash 03 -> click 11)", "sound": "cams_up", "leadInEnabled": false },
+            { "atSec": 8.6, "action": "Click back to Cam 03", "sound": "soft_reminder", "leadInEnabled": false },
+            { "atSec": 9.3, "windowSec": [9.0, 9.5], "action": "Flash 03 -> Cams DOWN + Mask ON", "sound": "cams_down_mask", "leadInEnabled": true }
+          ]
+        }
+      ],
+      "oneShots": [
+        { "atSec": 4.5, "action": "Initial Cam 03 Flash", "sound": "milestone", "leadInEnabled": true }
+      ],
+      "countdowns": []
+    },
+    {
+      "id": "fnaf2_brayden",
+      "game": "FNAF 2",
+      "name": "Brayden / Blackout-Sync",
+      "nightDurationSec": 420,
+      "notes": "Glitchless 10s blackout-sync loop starting at 0:21.5. Cams down window is :X5.5-:X6.0.",
+      "loops": [
+        {
+          "id": "brayden_10s_cycle",
+          "label": "10s Blackout-Sync Cycle",
+          "periodSec": 10.0,
+          "startAtSec": 21.0,
+          "enabledByDefault": true,
+          "cues": [
+            { "atSec": 1.5, "action": "Cams UP (Wind Box)", "sound": "cams_up", "leadInEnabled": true },
+            { "atSec": 5.5, "windowSec": [5.5, 6.0], "action": "Cams DOWN + Mask ON", "sound": "cams_down_mask", "leadInEnabled": true }
+          ]
+        }
+      ],
+      "oneShots": [],
+      "countdowns": []
+    },
+    {
+      "id": "fnaf2_minus7",
+      "game": "FNAF 2",
+      "name": "Minus 7 (Stun Countdown)",
+      "nightDurationSec": 420,
+      "notes": "Press reset hotkey right after flashing Cams 04 -> 07 -> 10. Enable optional Foxy anchor to time BB mask clears safely.",
+      "loops": [
+        {
+          "id": "foxy_bb_helper",
+          "label": "Optional Foxy Anchor (:X3 / :X8)",
+          "periodSec": 5.0,
+          "startAtSec": 0.0,
+          "enabledByDefault": false,
+          "cues": [
+            { "atSec": 3.0, "action": "Safe BB Mask / Flash Beat", "sound": "flash_anchor", "leadInEnabled": false }
+          ]
+        }
+      ],
+      "oneShots": [],
+      "countdowns": [
+        {
+          "id": "cam_stun_666",
+          "label": "6.66s Camera Stun Timer",
+          "hotkey": "KeyR",
+          "durationSec": 6.66,
+          "enabledByDefault": true,
+          "cues": [
+            { "atElapsedSec": 5.0, "action": "Stun Warning (1.66s left)", "sound": "soft_reminder", "leadInEnabled": false },
+            { "atElapsedSec": 5.8, "action": "Re-flash 04/07/10 NOW", "sound": "urgent_warning", "leadInEnabled": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ucn_50_20",
+      "game": "UCN",
+      "name": "50/20 Standard Office-Stall",
+      "nightDurationSec": 270,
+      "notes": "30s Generator/GMB cycle (:01/:31 Gen, :13/:43 GMB) + 45s ventilation flips and 0:31 Death Coin milestone.",
+      "loops": [
+        {
+          "id": "gmb_gen_30s",
+          "label": "30s GMB / Generator Swap",
+          "periodSec": 30.0,
+          "startAtSec": 15.0,
+          "endAtSec": 260.0,
+          "enabledByDefault": true,
+          "cues": [
+            { "atSec": 1.0,  "action": "Generator (1) + Fan", "sound": "cams_up", "leadInEnabled": true },
+            { "atSec": 13.0, "action": "Global Music Box (5)", "sound": "cams_down_mask", "leadInEnabled": true }
+          ]
+        },
+        {
+          "id": "showtime_45s",
+          "label": "Funtime Foxy Showtime (if not Death Coined)",
+          "periodSec": 45.0,
+          "startAtSec": 40.0,
+          "enabledByDefault": false,
+          "cues": [
+            { "atSec": 43.0, "action": "Check Cam 06 before Hour Mark", "sound": "urgent_warning", "leadInEnabled": true }
+          ]
+        }
+      ],
+      "oneShots": [
+        { "atSec": 13.0,  "action": "First GMB (5) + Wet Floor Sign", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 31.0,  "action": "Death Coin Funtime Foxy + Plushtrap -> Park Cam 02", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 45.0,  "action": "Vent Reset Flip #1 (Heater pulse -> Flip)", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 90.0,  "action": "Vent Reset Flip #2", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 135.0, "action": "Vent Reset Flip #3", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 180.0, "action": "Vent Reset Flip #4", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 225.0, "action": "Vent Reset Flip #5 (Final Reset)", "sound": "milestone", "leadInEnabled": true },
+        { "atSec": 261.0, "action": "Homestretch (4:21) - Leave Generator ON to 4:30", "sound": "urgent_warning", "leadInEnabled": false }
+      ],
+      "countdowns": []
+    }
+  ]
+}
