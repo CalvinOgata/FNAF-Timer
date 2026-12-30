@@ -4,13 +4,13 @@ import time
 from pathlib import Path
 
 from . import detector
-from .strategies import load_games
+from .presets import load_cards
 
 FOLDER = Path(__file__).resolve().parent.parent / "captures"
 
 
 def record():
-    cards = [g.night_card for g in load_games()[0] if g.night_card]
+    cards = load_cards().values()
     FOLDER.mkdir(exist_ok=True)
     print(f"Saving to {FOLDER} while the game has focus. Ctrl+C to stop.")
     try:

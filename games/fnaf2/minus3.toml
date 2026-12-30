@@ -1,9 +1,0 @@
-name = "Minus 3 (traditional)"
-description = "Withereds removed with the camera glitch, except Foxy. Flash him on every ping."
-
-[[cues]]
-name = "Flash Foxy"
-every = 5.0            # seconds
-first = 3.0            # :03, :08, :13 ...
-count_in = [2.0, 1.0]  # default ticks; can be changed in the window
-sound = "ping"

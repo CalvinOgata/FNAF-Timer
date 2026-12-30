@@ -40,6 +40,25 @@ QPushButton:disabled {{ color: {EDGE}; border-color: #30342d; }}
 QPushButton#stop:enabled {{ color: #ff7468; border-color: {RED}; }}
 QPushButton#stop:pressed {{ background: {RED}; color: {BLACK}; }}
 QPushButton#pad {{ padding: 5px 0; }}
+QPushButton#small {{ padding: 3px 6px; }}
+QLineEdit {{ background: {PANEL}; border: 2px solid {EDGE}; padding: 3px 8px; }}
+QLineEdit:focus {{ border-color: {GREEN}; }}
+QCheckBox {{ spacing: 10px; }}
+QCheckBox::indicator {{ width: 14px; height: 14px; border: 2px solid {EDGE}; background: {PANEL}; }}
+QCheckBox::indicator:checked {{ background: {GREEN}; border-color: {TEXT}; }}
+QCheckBox:focus {{ color: {GREEN}; }}
+QTabWidget::pane {{ border: 2px solid {EDGE}; }}
+QTabBar::tab {{ background: {PANEL}; border: 2px solid {EDGE}; padding: 3px 12px; margin-right: 4px; }}
+QTabBar::tab:selected {{ background: {GREEN}; color: {BLACK}; border-color: {TEXT}; }}
+QTabBar::tab:focus {{ border-color: {GREEN}; }}
+QScrollArea {{ border: none; }}
+QScrollBar:vertical {{ background: {BLACK}; width: 12px; }}
+QScrollBar::handle:vertical {{ background: {EDGE}; min-height: 24px; }}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
+QProgressBar {{ background: {PANEL}; border: 2px solid {EDGE}; text-align: center; }}
+QProgressBar::chunk {{ background: #5f7220; }}
+QProgressBar[urgent="true"]::chunk {{ background: {RED}; }}
+QLabel#problem {{ color: #ff7468; }}
 QLabel#ping {{ background: {RED}; color: white; border: 2px solid {TEXT}; padding: 6px 8px; }}
 QComboBox::drop-down {{ border: none; width: 28px; }}
 QComboBox::down-arrow {{ image: url("{(ASSETS / 'arrow.png').as_posix()}"); }}
