@@ -5,6 +5,7 @@ import unittest
 
 from fnaf_timer import detector, presets, timeline
 from fnaf_timer.engine import Engine
+from fnaf_timer.status import snapshot
 from fnaf_timer.timeline import Setup, us
 
 RAW = json.loads(presets.PRESETS_FILE.read_text())
@@ -209,17 +210,61 @@ class Scheduling(unittest.TestCase):
         self.assertEqual(len(self.player.all), before)
 
 
+class MiniStatus(unittest.TestCase):
+    def setUp(self):
+        self.now = 1000.0
+        self.engine = Engine(FakePlayer(lambda: self.now), lambda: self.now)
+
+    def at(self, seconds, s, offset=0):
+        self.now = 1000.0 + seconds
+        return snapshot(self.engine, s, offset)
+
+    def test_lights_up_with_each_sound(self):
+        s = setup("fnaf2_minus3_toys")
+        self.engine.load(s)
+        self.assertIsNone(self.at(0, s).left)
+        self.engine.start(1000.0)
+        for event in timeline.night_events(s, 0, us(60)):
+            at = event.at / timeline.US
+            before, after = self.at(at - 0.01, s), self.at(at + 0.01, s)
+            if event.lead:
+                self.assertTrue(after.tick and not before.tick)
+            else:
+                self.assertAlmostEqual(before.left, 0.01, 4)
+                self.assertEqual(after.flash_sound, event.sound)
+                self.assertEqual(after.flash_actions, before.actions)
+                self.assertGreater(after.flash, 0.9)
+        self.assertEqual(self.at(9.35, s, offset=200).flash, 0)  # sounds at 9.5
+        self.assertGreater(self.at(9.55, s, offset=200).flash, 0)
+
+    def test_countdowns_are_included(self):
+        s = setup("fnaf2_minus7")
+        self.engine.load(s)
+        self.engine.start(1000.0)
+        self.engine.trigger("cam_stun_666", 1002.0)
+        self.assertAlmostEqual(self.at(6, s).left, 1, 4)
+        self.assertEqual(self.at(7.85, s).flash_sound, "urgent_warning")
+
+    def test_pause_goes_dark(self):
+        s = setup("fnaf2_minus3_traditional")
+        self.engine.load(s)
+        self.engine.start(1000.0)
+        self.assertGreater(self.at(3.1, s).flash, 0)
+        self.engine.toggle_pause()
+        self.assertEqual((self.at(3.1, s).flash, self.at(9, s).paused), (0, True))
+
+
 class NextCue(unittest.TestCase):
     def test_simultaneous_cues(self):
         s = setup("ucn_50_20")
         at, cues = timeline.next_cues(s, us(30.9))
         self.assertEqual((at, len(cues)), (us(31), 2))
-        self.assertEqual(timeline.last_cue(s, us(30.9)), us(13))
+        self.assertEqual(timeline.last_cues(s, us(30.9))[0], us(13))
 
     def test_ends(self):
         s = setup("fnaf2_minus3_traditional")
         self.assertIsNone(timeline.next_cues(s, us(418)))
-        self.assertIsNone(timeline.last_cue(s, us(1)))
+        self.assertIsNone(timeline.last_cues(s, us(1)))
 
 
 class Validation(unittest.TestCase):

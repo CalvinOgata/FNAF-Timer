@@ -10,6 +10,7 @@ USAGE = """usage: fnaf-timer [command]
   reset            stop the cues (also: stop)
   nudge MS         move the timing offset, e.g. nudge -10
   countdown ID     start or restart one of the strategy's countdowns
+  mini             switch between the window and the mini widget
   record           save screen captures of the game to captures/, to tune detection
 """
 
@@ -23,7 +24,7 @@ def main():
         case ["record"]:
             from .record import record
             record()
-        case [("start" | "pause" | "reset" | "stop")] | [("nudge" | "countdown"), _]:
+        case [("start" | "pause" | "reset" | "stop" | "mini")] | [("nudge" | "countdown"), _]:
             if not control.send(*sys.argv[1:]):
                 sys.exit("FNAF Timer is not running")
         case _:

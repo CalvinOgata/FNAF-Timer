@@ -80,21 +80,36 @@ def countdown_events(countdown, setup, a, b):
     return _events(_fixed(countdown.cues), setup, a, b)
 
 
-def next_cues(setup, now):
-    """(time, cues) of the next moment something fires, or None."""
-    end = us(setup.preset.duration) + 1
+def _next(sources, now, end):
     upcoming = []
-    for cue, fires in _night_sources(setup):
+    for cue, fires in sources:
         for t in fires(now + 1, end):
             upcoming.append((t, cue))
             break
-    if not upcoming:
-        return None
-    first = min(t for t, _ in upcoming)
-    return first, [cue for t, cue in upcoming if t == first]
+    first = min((t for t, _ in upcoming), default=None)
+    return upcoming and (first, [cue for t, cue in upcoming if t == first]) or None
 
 
-def last_cue(setup, now):
-    """Time of the most recent cue, or None."""
-    times = [fires(0, now + 1) for _, fires in _night_sources(setup)]
-    return max((t[-1] for t in times if t), default=None)
+def _last(sources, now):
+    past = [(t[-1], cue) for t, cue in ((fires(0, now + 1), cue) for cue, fires in sources) if t]
+    latest = max((t for t, _ in past), default=None)
+    return past and (latest, [cue for t, cue in past if t == latest]) or None
+
+
+def next_cues(setup, now):
+    """(time, cues) of the next moment something fires, or None."""
+    return _next(_night_sources(setup), now, us(setup.preset.duration) + 1)
+
+
+def last_cues(setup, now):
+    """(time, cues) of the most recent moment something fired, or None."""
+    return _last(_night_sources(setup), now)
+
+
+def next_fixed(cues, now):
+    """Like next_cues, for a countdown's cues."""
+    return _next(_fixed(cues), now, max((us(c.at) for c in cues), default=0) + 1)
+
+
+def last_fixed(cues, now):
+    return _last(_fixed(cues), now)
